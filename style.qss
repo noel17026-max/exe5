@@ -1,0 +1,91 @@
+QWidget {
+    background-color: #eef2f7;
+    color: #1e293b;
+    font-family: Segoe UI, Arial;
+    font-size: 13px;
+}
+
+#titleLabel {
+    font-size: 19px;
+    font-weight: bold;
+    color: #0f172a;
+}
+
+#condLabel {
+    font-weight: bold;
+    color: #475569;
+}
+
+#rateLabel {
+    font-weight: bold;
+    color: #0284c7;
+}
+
+#matBtn {
+    padding: 5px 14px;
+    background-color: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+#matBtn:hover {
+    background-color: #e2e8f0;
+}
+
+#rodBar {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #cbd5e1, stop:0.5 #94a3b8, stop:1 #64748b);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: bold;
+    border-top: 2px solid #e2e8f0;
+    border-bottom: 2px solid #475569;
+    border-left: none;
+    border-right: none;
+}
+
+QDoubleSpinBox {
+    background-color: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 6px;
+}
+
+QPushButton {
+    background-color: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-weight: bold;
+}
+
+QPushButton:hover {
+    background-color: #e2e8f0;
+}
+
+#startBtn:checked {
+    background-color: #16a34a;
+    color: #ffffff;
+    border-color: #15803d;
+}
+
+#graphsBtn {
+    background-color: #2563eb;
+    border-color: #1d4ed8;
+    color: #ffffff;
+}
+
+#graphsBtn:hover {
+    background-color: #1d4ed8;
+}
+
+#aboutImage {
+    background-color: transparent;
+    border: none;
+}
+
+#aboutText {
+    color: #334155;
+    font-weight: bold;
+}

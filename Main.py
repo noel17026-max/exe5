@@ -1,0 +1,345 @@
+import os
+import sys
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QGridLayout,
+    QLabel,
+    QPushButton,
+    QSlider,
+    QDoubleSpinBox,
+)
+
+
+class AboutWindow(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("About")
+        self.setObjectName("aboutWindow")
+        self.resize(460, 440)
+        self.setupUI()
+
+    def setupUI(self):
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 16, 20, 16)
+        layout.setSpacing(10)
+
+        title = QLabel("About - Heat Transfer")
+        title.setObjectName("titleLabel")
+        title.setAlignment(Qt.AlignCenter)
+        layout.addWidget(title)
+
+        self.image_label = QLabel()
+        self.image_label.setObjectName("aboutImage")
+        self.image_label.setAlignment(Qt.AlignCenter)
+        self.load_image()
+        layout.addWidget(self.image_label, alignment=Qt.AlignCenter)
+
+        name_label = QLabel("נואל חנוכייב (Noel Hanukayev)")
+        name_label.setObjectName("aboutText")
+        name_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(name_label)
+
+        links_label = QLabel(
+            '<a href="https://www.linkedin.com/in/noel-hanukayev-07b19831b/">LinkedIn</a>'
+            "  |  "
+            '<a href="https://github.com/noel17026-max/exe5">GitHub</a>'
+        )
+        links_label.setObjectName("aboutLinks")
+        links_label.setAlignment(Qt.AlignCenter)
+        links_label.setOpenExternalLinks(True)
+        layout.addWidget(links_label)
+
+        layout.addStretch()
+
+        close_btn = QPushButton("Close")
+        close_btn.setFixedSize(100, 32)
+        close_btn.clicked.connect(self.close)
+        layout.addWidget(close_btn, alignment=Qt.AlignCenter)
+
+    def load_image(self):
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        for filename in ("about.png", "about.png.png", "about.jpg", "about.jpeg"):
+            path = os.path.join(base_dir, filename)
+            if os.path.exists(path):
+                pixmap = QPixmap(path)
+                if not pixmap.isNull():
+                    self.image_label.setPixmap(
+                        pixmap.scaled(260, 230, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                    )
+                    return
+        self.image_label.setText("Image not found")
+
+
+class HeatTransfer(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Heat Transfer")
+        self.resize(680, 440)
+
+        self.body1_temp = 200.0
+        self.body2_temp = 0.0
+        self.about_dialog = None
+
+        self.setupUI()
+
+    def setupUI(self):
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(18, 14, 18, 14)
+        main_layout.setSpacing(10)
+
+        title = QLabel("Heat Transfer")
+        title.setObjectName("titleLabel")
+        main_layout.addWidget(title)
+
+        materials_layout = QHBoxLayout()
+        materials_layout.setAlignment(Qt.AlignCenter)
+
+        mat_label = QLabel("Material:")
+        mat_label.setObjectName("condLabel")
+
+        self.copper_btn = QPushButton("Copper")
+        self.copper_btn.setObjectName("matBtn")
+        self.copper_btn.clicked.connect(self.select_copper)
+
+        self.aluminum_btn = QPushButton("Aluminum")
+        self.aluminum_btn.setObjectName("matBtn")
+        self.aluminum_btn.clicked.connect(self.select_aluminum)
+
+        self.steel_btn = QPushButton("Steel")
+        self.steel_btn.setObjectName("matBtn")
+        self.steel_btn.clicked.connect(self.select_steel)
+
+        materials_layout.addWidget(mat_label)
+        materials_layout.addSpacing(8)
+        materials_layout.addWidget(self.copper_btn)
+        materials_layout.addWidget(self.aluminum_btn)
+        materials_layout.addWidget(self.steel_btn)
+        main_layout.addLayout(materials_layout)
+
+        top_layout = QHBoxLayout()
+        top_layout.setAlignment(Qt.AlignCenter)
+        top_layout.setSpacing(0)
+
+        self.slider1 = QSlider(Qt.Vertical)
+        self.slider1.setRange(0, 300)
+        self.slider1.setValue(int(self.body1_temp))
+        self.slider1.setMinimumHeight(165)
+        self.slider1.valueChanged.connect(self.update_visuals)
+
+        self.body1_box = QLabel()
+        self.body1_box.setObjectName("body1Box")
+        self.body1_box.setFixedSize(130, 165)
+        self.body1_box.setAlignment(Qt.AlignCenter)
+
+        mid_layout = QVBoxLayout()
+        mid_layout.setAlignment(Qt.AlignCenter)
+        mid_layout.setSpacing(0)
+
+        cond_label = QLabel("Conductivity")
+        cond_label.setObjectName("condLabel")
+        cond_label.setAlignment(Qt.AlignCenter)
+
+        self.cond_box = QDoubleSpinBox()
+        self.cond_box.setRange(0.01, 100.0)
+        self.cond_box.setValue(1.0)
+        self.cond_box.setSuffix(" J/s*C")
+        self.cond_box.setFixedWidth(135)
+        self.cond_box.valueChanged.connect(self.update_visuals)
+
+        self.rod_bar = QLabel()
+        self.rod_bar.setObjectName("rodBar")
+        self.rod_bar.setFixedSize(185, 26)
+        self.rod_bar.setAlignment(Qt.AlignCenter)
+
+        self.rate_label = QLabel("Rate: 0.0 J/s")
+        self.rate_label.setObjectName("rateLabel")
+        self.rate_label.setAlignment(Qt.AlignCenter)
+
+        mid_layout.addWidget(cond_label)
+        mid_layout.addSpacing(5)
+        mid_layout.addWidget(self.cond_box, alignment=Qt.AlignCenter)
+        mid_layout.addSpacing(18)
+        mid_layout.addWidget(self.rod_bar)
+        mid_layout.addSpacing(6)
+        mid_layout.addWidget(self.rate_label)
+
+        self.body2_box = QLabel()
+        self.body2_box.setObjectName("body2Box")
+        self.body2_box.setFixedSize(130, 165)
+        self.body2_box.setAlignment(Qt.AlignCenter)
+
+        self.slider2 = QSlider(Qt.Vertical)
+        self.slider2.setRange(0, 300)
+        self.slider2.setValue(int(self.body2_temp))
+        self.slider2.setMinimumHeight(165)
+        self.slider2.valueChanged.connect(self.update_visuals)
+
+        top_layout.addWidget(self.slider1)
+        top_layout.addSpacing(12)
+        top_layout.addWidget(self.body1_box)
+        top_layout.addLayout(mid_layout)
+        top_layout.addWidget(self.body2_box)
+        top_layout.addSpacing(12)
+        top_layout.addWidget(self.slider2)
+        main_layout.addLayout(top_layout)
+
+        main_layout.addSpacing(8)
+
+        data_layout = QHBoxLayout()
+        data_layout.setAlignment(Qt.AlignCenter)
+
+        grid1 = QGridLayout()
+        grid1.setHorizontalSpacing(8)
+        grid1.setVerticalSpacing(8)
+
+        self.mass1_box = QDoubleSpinBox()
+        self.mass1_box.setReadOnly(True)
+        self.mass1_box.setRange(0.1, 1000)
+        self.mass1_box.setValue(10.0)
+        self.mass1_box.setSuffix(" kg")
+        self.mass1_box.setFixedWidth(120)
+
+        self.hcap1_box = QDoubleSpinBox()
+        self.hcap1_box.setReadOnly(True)
+        self.hcap1_box.setRange(0.01, 100)
+        self.hcap1_box.setValue(0.4)
+        self.hcap1_box.setSuffix(" J/kg*C")
+        self.hcap1_box.setFixedWidth(120)
+
+        grid1.addWidget(QLabel("Mass"), 0, 0)
+        grid1.addWidget(self.mass1_box, 0, 1)
+        grid1.addWidget(QLabel("H. Cap."), 1, 0)
+        grid1.addWidget(self.hcap1_box, 1, 1)
+
+        center_btns = QVBoxLayout()
+        center_btns.setAlignment(Qt.AlignCenter)
+        self.start_btn = QPushButton("Start")
+        self.start_btn.setObjectName("startBtn")
+        self.start_btn.setCheckable(True)
+        self.start_btn.setFixedSize(115, 34)
+
+        self.graphs_btn = QPushButton("Graphs")
+        self.graphs_btn.setObjectName("graphsBtn")
+        self.graphs_btn.setFixedSize(115, 34)
+
+        center_btns.addWidget(self.start_btn)
+        center_btns.addSpacing(8)
+        center_btns.addWidget(self.graphs_btn)
+
+        grid2 = QGridLayout()
+        grid2.setHorizontalSpacing(8)
+        grid2.setVerticalSpacing(8)
+
+        self.mass2_box = QDoubleSpinBox()
+        self.mass2_box.setReadOnly(True)
+        self.mass2_box.setRange(0.1, 1000)
+        self.mass2_box.setValue(10.0)
+        self.mass2_box.setSuffix(" kg")
+        self.mass2_box.setFixedWidth(120)
+
+        self.hcap2_box = QDoubleSpinBox()
+        self.hcap2_box.setReadOnly(True)
+        self.hcap2_box.setRange(0.01, 100)
+        self.hcap2_box.setValue(0.4)
+        self.hcap2_box.setSuffix(" J/kg*C")
+        self.hcap2_box.setFixedWidth(120)
+
+        grid2.addWidget(QLabel("Mass"), 0, 0)
+        grid2.addWidget(self.mass2_box, 0, 1)
+        grid2.addWidget(QLabel("H. Cap."), 1, 0)
+        grid2.addWidget(self.hcap2_box, 1, 1)
+
+        data_layout.addLayout(grid1)
+        data_layout.addSpacing(24)
+        data_layout.addLayout(center_btns)
+        data_layout.addSpacing(24)
+        data_layout.addLayout(grid2)
+        main_layout.addLayout(data_layout)
+
+        bottom_layout = QHBoxLayout()
+        bottom_layout.addStretch()
+        self.about_btn = QPushButton("About")
+        self.about_btn.setObjectName("aboutBtn")
+        self.about_btn.setFixedSize(95, 30)
+        self.about_btn.clicked.connect(self.open_about)
+        bottom_layout.addWidget(self.about_btn)
+        main_layout.addLayout(bottom_layout)
+
+        self.update_visuals()
+
+    def open_about(self):
+        if self.about_dialog is None:
+            self.about_dialog = AboutWindow(self)
+        self.about_dialog.show()
+        self.about_dialog.raise_()
+        self.about_dialog.activateWindow()
+
+    def select_copper(self):
+        self.set_material(4.0, 0.39)
+
+    def select_aluminum(self):
+        self.set_material(2.4, 0.90)
+
+    def select_steel(self):
+        self.set_material(0.5, 0.49)
+
+    def set_material(self, conductivity, heat_capacity):
+        self.cond_box.setValue(conductivity)
+        self.hcap1_box.setValue(heat_capacity)
+        self.hcap2_box.setValue(heat_capacity)
+        self.update_visuals()
+
+    def get_temp_color(self, temp):
+        ratio = max(0.0, min(1.0, temp / 300.0))
+        red = int(45 + ratio * 195)
+        green = int(85 + (1 - abs(ratio - 0.5) * 2) * 35)
+        blue = int(165 - ratio * 115)
+        return f"rgb({red}, {green}, {blue})"
+
+    def update_visuals(self):
+        t1 = self.slider1.value()
+        t2 = self.slider2.value()
+
+        c1 = self.get_temp_color(t1)
+        c2 = self.get_temp_color(t2)
+
+        self.body1_box.setText(f"{t1}°C")
+        self.body1_box.setStyleSheet(
+            f"background-color: {c1}; color: #ffffff; font-size: 20px; font-weight: bold; "
+            f"border: 2px solid #94a3b8; border-radius: 10px;"
+        )
+
+        self.body2_box.setText(f"{t2}°C")
+        self.body2_box.setStyleSheet(
+            f"background-color: {c2}; color: #ffffff; font-size: 20px; font-weight: bold; "
+            f"border: 2px solid #94a3b8; border-radius: 10px;"
+        )
+
+        rate = self.cond_box.value() * abs(t1 - t2)
+        self.rate_label.setText(f"Rate: {rate:.1f} J/s")
+
+        if t1 > t2:
+            self.rod_bar.setText("→")
+        elif t2 > t1:
+            self.rod_bar.setText("←")
+        else:
+            self.rod_bar.setText("=")
+
+
+if __name__ == "__main__":
+    app = QApplication([])
+    try:
+        with open("style.qss", "r", encoding="utf-8") as f:
+            app.setStyleSheet(f.read())
+    except FileNotFoundError:
+        pass
+
+    window = HeatTransfer()
+    window.show()
+    app.exec()
