@@ -1,4 +1,3 @@
-import csv
 import os
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
@@ -222,11 +221,10 @@ class GraphWindow(QDialog):
             self, "Export to CSV", "heat_transfer_data.csv", "CSV Files (*.csv)"
         )
         if file_path:
-            with open(file_path, "w", newline="", encoding="utf-8") as f:
-                writer = csv.writer(f)
-                writer.writerow(["Time (s)", "Body 1 Temp (°C)", "Body 2 Temp (°C)"])
+            with open(file_path, "w", encoding="utf-8") as f:
+                f.write("Time (s),Body 1 Temp (°C),Body 2 Temp (°C)\n")
                 for i in range(len(times)):
-                    writer.writerow([times[i], t1_vals[i], t2_vals[i]])
+                    f.write(f"{times[i]},{t1_vals[i]},{t2_vals[i]}\n")
 
             if os.path.exists(file_path) and hasattr(os, "startfile"):
                 os.startfile(file_path)
