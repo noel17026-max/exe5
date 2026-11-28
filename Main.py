@@ -1,6 +1,5 @@
 import os
-import sys
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -13,7 +12,21 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSlider,
     QDoubleSpinBox,
+    QComboBox,
 )
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+from matplotlib.figure import Figure
+
+
+class Body:
+    def __init__(self, mass, heat_cap, temp):
+        self.mass = mass
+        self.heat_cap = heat_cap
+        self.temp = temp
+
+    def add_heat(self, q):
+        self.temp = self.temp + q / (self.mass * self.heat_cap)
+        return self.temp
 
 
 class AboutWindow(QDialog):
@@ -76,6 +89,67 @@ class AboutWindow(QDialog):
         self.image_label.setText("Image not found")
 
 
+class GraphWindow(QDialog):
+    def __init__(self, main_window):
+        super().__init__(main_window)
+        self.main_window = main_window
+        self.setWindowTitle("Graph Window")
+        self.setObjectName("graphWindow")
+        self.resize(700, 450)
+        self.setupUI()
+
+    def setupUI(self):
+        main_layout = QHBoxLayout(self)
+        main_layout.setContentsMargins(16, 16, 16, 16)
+        main_layout.setSpacing(16)
+
+        self.fig = Figure(facecolor="#ffffff")
+        self.canvas = FigureCanvas(self.fig)
+        self.ax = self.fig.add_subplot(111)
+        self.ax.set_xlabel("Time (s)")
+        self.ax.set_ylabel("Temperature (°C)")
+        self.ax.set_title("Temperature vs Time")
+        self.ax.grid(True, linestyle="--", alpha=0.4)
+        self.fig.subplots_adjust(left=0.16, right=0.96, top=0.90, bottom=0.14)
+
+        main_layout.addWidget(self.canvas, stretch=3)
+
+        controls_layout = QVBoxLayout()
+        controls_layout.setSpacing(10)
+
+        body_label = QLabel("Select Body:")
+        body_label.setObjectName("condLabel")
+        controls_layout.addWidget(body_label)
+
+        self.body_combo = QComboBox()
+        self.body_combo.addItem("Body 1")
+        self.body_combo.addItem("Body 2")
+        self.body_combo.addItem("Both")
+        self.body_combo.setFixedHeight(34)
+        controls_layout.addWidget(self.body_combo)
+
+        controls_layout.addSpacing(6)
+
+        self.draw_btn = QPushButton("Draw")
+        self.draw_btn.setObjectName("drawBtn")
+        self.draw_btn.setFixedHeight(36)
+
+        self.clear_btn = QPushButton("Clear")
+        self.clear_btn.setObjectName("clearBtn")
+        self.clear_btn.setFixedHeight(36)
+
+        self.export_btn = QPushButton("Export to CSV")
+        self.export_btn.setObjectName("exportBtn")
+        self.export_btn.setFixedHeight(36)
+
+        controls_layout.addWidget(self.draw_btn)
+        controls_layout.addWidget(self.clear_btn)
+        controls_layout.addWidget(self.export_btn)
+        controls_layout.addStretch()
+
+        main_layout.addLayout(controls_layout, stretch=1)
+
+
 class HeatTransfer(QWidget):
     def __init__(self):
         super().__init__()
@@ -85,6 +159,15 @@ class HeatTransfer(QWidget):
         self.body1_temp = 200.0
         self.body2_temp = 0.0
         self.about_dialog = None
+        self.graph_dialog = None
+
+        self.body1 = None
+        self.body2 = None
+        self.dt = 0.1
+
+        self.timer = QTimer(self)
+        self.timer.setInterval(100)
+        self.timer.timeout.connect(self.timer_method)
 
         self.setupUI()
 
@@ -127,10 +210,10 @@ class HeatTransfer(QWidget):
         top_layout.setSpacing(0)
 
         self.slider1 = QSlider(Qt.Vertical)
-        self.slider1.setRange(0, 300)
+        self.slider1.setRange(0, 200)
         self.slider1.setValue(int(self.body1_temp))
         self.slider1.setMinimumHeight(165)
-        self.slider1.valueChanged.connect(self.update_visuals)
+        self.slider1.valueChanged.connect(self.left_temperature_changed)
 
         self.body1_box = QLabel()
         self.body1_box.setObjectName("body1Box")
@@ -175,10 +258,10 @@ class HeatTransfer(QWidget):
         self.body2_box.setAlignment(Qt.AlignCenter)
 
         self.slider2 = QSlider(Qt.Vertical)
-        self.slider2.setRange(0, 300)
+        self.slider2.setRange(0, 200)
         self.slider2.setValue(int(self.body2_temp))
         self.slider2.setMinimumHeight(165)
-        self.slider2.valueChanged.connect(self.update_visuals)
+        self.slider2.valueChanged.connect(self.right_temperature_changed)
 
         top_layout.addWidget(self.slider1)
         top_layout.addSpacing(12)
@@ -199,14 +282,12 @@ class HeatTransfer(QWidget):
         grid1.setVerticalSpacing(8)
 
         self.mass1_box = QDoubleSpinBox()
-        self.mass1_box.setReadOnly(True)
         self.mass1_box.setRange(0.1, 1000)
         self.mass1_box.setValue(10.0)
         self.mass1_box.setSuffix(" kg")
         self.mass1_box.setFixedWidth(120)
 
         self.hcap1_box = QDoubleSpinBox()
-        self.hcap1_box.setReadOnly(True)
         self.hcap1_box.setRange(0.01, 100)
         self.hcap1_box.setValue(0.4)
         self.hcap1_box.setSuffix(" J/kg*C")
@@ -223,10 +304,12 @@ class HeatTransfer(QWidget):
         self.start_btn.setObjectName("startBtn")
         self.start_btn.setCheckable(True)
         self.start_btn.setFixedSize(115, 34)
+        self.start_btn.clicked.connect(self.start_stop_button_method)
 
         self.graphs_btn = QPushButton("Graphs")
         self.graphs_btn.setObjectName("graphsBtn")
         self.graphs_btn.setFixedSize(115, 34)
+        self.graphs_btn.clicked.connect(self.open_graphs)
 
         center_btns.addWidget(self.start_btn)
         center_btns.addSpacing(8)
@@ -237,14 +320,12 @@ class HeatTransfer(QWidget):
         grid2.setVerticalSpacing(8)
 
         self.mass2_box = QDoubleSpinBox()
-        self.mass2_box.setReadOnly(True)
         self.mass2_box.setRange(0.1, 1000)
         self.mass2_box.setValue(10.0)
         self.mass2_box.setSuffix(" kg")
         self.mass2_box.setFixedWidth(120)
 
         self.hcap2_box = QDoubleSpinBox()
-        self.hcap2_box.setReadOnly(True)
         self.hcap2_box.setRange(0.01, 100)
         self.hcap2_box.setValue(0.4)
         self.hcap2_box.setSuffix(" J/kg*C")
@@ -273,12 +354,65 @@ class HeatTransfer(QWidget):
 
         self.update_visuals()
 
+    def left_temperature_changed(self):
+        self.body1_temp = float(self.slider1.value())
+        self.update_visuals()
+
+    def right_temperature_changed(self):
+        self.body2_temp = float(self.slider2.value())
+        self.update_visuals()
+
+    def start_stop_button_method(self):
+        if self.start_btn.isChecked():
+            self.start_btn.setText("Stop")
+            self.body1 = Body(
+                self.mass1_box.value(),
+                self.hcap1_box.value(),
+                float(self.slider1.value()),
+            )
+            self.body2 = Body(
+                self.mass2_box.value(),
+                self.hcap2_box.value(),
+                float(self.slider2.value()),
+            )
+            self.timer.start()
+        else:
+            self.start_btn.setText("Start")
+            self.timer.stop()
+
+    def timer_method(self):
+        k = self.cond_box.value()
+        q1 = -k * (self.body1.temp - self.body2.temp) * self.dt
+        q2 = k * (self.body1.temp - self.body2.temp) * self.dt
+
+        t1 = self.body1.add_heat(q1)
+        t2 = self.body2.add_heat(q2)
+
+        self.body1_temp = t1
+        self.body2_temp = t2
+
+        self.slider1.blockSignals(True)
+        self.slider2.blockSignals(True)
+        self.slider1.setValue(int(t1))
+        self.slider2.setValue(int(t2))
+        self.slider1.blockSignals(False)
+        self.slider2.blockSignals(False)
+
+        self.update_visuals()
+
     def open_about(self):
         if self.about_dialog is None:
             self.about_dialog = AboutWindow(self)
         self.about_dialog.show()
         self.about_dialog.raise_()
         self.about_dialog.activateWindow()
+
+    def open_graphs(self):
+        if self.graph_dialog is None:
+            self.graph_dialog = GraphWindow(self)
+        self.graph_dialog.show()
+        self.graph_dialog.raise_()
+        self.graph_dialog.activateWindow()
 
     def select_copper(self):
         self.set_material(4.0, 0.39)
@@ -296,26 +430,26 @@ class HeatTransfer(QWidget):
         self.update_visuals()
 
     def get_temp_color(self, temp):
-        ratio = max(0.0, min(1.0, temp / 300.0))
-        red = int(45 + ratio * 195)
-        green = int(85 + (1 - abs(ratio - 0.5) * 2) * 35)
-        blue = int(165 - ratio * 115)
+        ratio = max(0.0, min(1.0, temp / 200.0))
+        red = int(ratio * 255)
+        green = 0
+        blue = int((1.0 - ratio) * 255)
         return f"rgb({red}, {green}, {blue})"
 
     def update_visuals(self):
-        t1 = self.slider1.value()
-        t2 = self.slider2.value()
+        t1 = self.body1_temp
+        t2 = self.body2_temp
 
         c1 = self.get_temp_color(t1)
         c2 = self.get_temp_color(t2)
 
-        self.body1_box.setText(f"{t1}°C")
+        self.body1_box.setText(f"{t1:.1f}°C")
         self.body1_box.setStyleSheet(
             f"background-color: {c1}; color: #ffffff; font-size: 20px; font-weight: bold; "
             f"border: 2px solid #94a3b8; border-radius: 10px;"
         )
 
-        self.body2_box.setText(f"{t2}°C")
+        self.body2_box.setText(f"{t2:.1f}°C")
         self.body2_box.setStyleSheet(
             f"background-color: {c2}; color: #ffffff; font-size: 20px; font-weight: bold; "
             f"border: 2px solid #94a3b8; border-radius: 10px;"

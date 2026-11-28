@@ -44,12 +44,12 @@ QWidget {
     border-right: none;
 }
 
-QDoubleSpinBox {
+QDoubleSpinBox, QComboBox {
     background-color: #ffffff;
     color: #0f172a;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
-    padding: 4px 6px;
+    padding: 4px 8px;
 }
 
 QPushButton {
@@ -70,14 +70,18 @@ QPushButton:hover {
     border-color: #15803d;
 }
 
-#graphsBtn {
+#graphsBtn, #drawBtn {
     background-color: #2563eb;
     border-color: #1d4ed8;
     color: #ffffff;
 }
 
-#graphsBtn:hover {
+#graphsBtn:hover, #drawBtn:hover {
     background-color: #1d4ed8;
+}
+
+#clearBtn:hover, #exportBtn:hover {
+    background-color: #e2e8f0;
 }
 
 #aboutImage {
