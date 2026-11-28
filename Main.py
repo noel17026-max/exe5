@@ -18,17 +18,7 @@ from PySide6.QtWidgets import (
 )
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
-
-
-class Body:
-    def __init__(self, mass, heat_cap, temp):
-        self.mass = mass
-        self.heat_cap = heat_cap
-        self.temp = temp
-
-    def add_heat(self, q):
-        self.temp = self.temp + q / (self.mass * self.heat_cap)
-        return self.temp
+from Body import Body
 
 
 class AboutWindow(QDialog):
@@ -469,8 +459,8 @@ class HeatTransfer(QWidget):
             )
             self.sim_time = 0.0
             self.time_history = [0.0]
-            self.body1_temp_history = [self.body1.temp]
-            self.body2_temp_history = [self.body2.temp]
+            self.body1_temp_history = [self.body1.temperature]
+            self.body2_temp_history = [self.body2.temperature]
             self.timer.start(100)
         else:
             self.start_btn.setText("Start")
@@ -478,8 +468,8 @@ class HeatTransfer(QWidget):
 
     def timer_method(self):
         k = self.cond_box.value()
-        q1 = -k * (self.body1.temp - self.body2.temp) * self.dt
-        q2 = k * (self.body1.temp - self.body2.temp) * self.dt
+        q1 = -k * (self.body1.temperature - self.body2.temperature) * self.dt
+        q2 = k * (self.body1.temperature - self.body2.temperature) * self.dt
 
         t1 = self.body1.add_heat(q1)
         t2 = self.body2.add_heat(q2)
